@@ -1,5 +1,6 @@
 import os
 import tensorflow as tf
+import keras
 from typing import Optional, Dict, Any
 import logging
 from ..core.config import settings
@@ -8,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 class ModelService:
     _instance: Optional['ModelService'] = None
-    _model: Optional[tf.keras.Model] = None
+    _model: Optional['tf.keras.Model'] = None
     _is_ready: bool = False
     _metadata: Dict[str, Any] = {}
     _error_message: Optional[str] = None
@@ -30,8 +31,7 @@ class ModelService:
                 self._is_ready = False
                 return False
 
-            # Load model using Keras
-            self._model = tf.keras.models.load_model(model_path)
+            self._model = keras.saving.load_model(model_path)
             self._is_ready = True
             self._error_message = None
 
@@ -61,13 +61,18 @@ class ModelService:
         """Finds the last convolutional layer for Grad-CAM."""
         if not self._model:
             return "block5_conv3"
-        for layer in reversed(self._model.layers):
-            if isinstance(layer, tf.keras.layers.Conv2D):
+        # Check nested submodels (such as vgg16) first
+        for layer in self._model.layers:
+            if hasattr(layer, "layers"):
+                for sub_layer in reversed(layer.layers):
+                    if isinstance(sub_layer, tf.keras.layers.Conv2D):
+                        return sub_layer.name
+            elif isinstance(layer, tf.keras.layers.Conv2D):
                 return layer.name
         return "block5_conv3"
 
     @property
-    def model(self) -> Optional[tf.keras.Model]:
+    def model(self) -> Optional['tf.keras.Model']:
         return self._model
 
     @property

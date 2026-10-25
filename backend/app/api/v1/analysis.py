@@ -108,6 +108,7 @@ async def create_analysis(
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/analysis/{analysis_id}", response_model=AnalysisResponse)
+@router.get("/analyses/{analysis_id}", response_model=AnalysisResponse)
 async def get_analysis(analysis_id: str, db: Session = Depends(get_db)):
     """Get analysis by ID."""
     analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
@@ -116,6 +117,7 @@ async def get_analysis(analysis_id: str, db: Session = Depends(get_db)):
     return analysis
 
 @router.delete("/analysis/{analysis_id}")
+@router.delete("/analyses/{analysis_id}")
 async def delete_analysis(analysis_id: str, db: Session = Depends(get_db)):
     """Delete analysis and associated files."""
     analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
@@ -179,7 +181,8 @@ async def get_history(
             confidence=analysis.confidence,
             has_report=analysis.report is not None,
             has_xai=len(analysis.xai_results) > 0,
-            has_reliability=len(analysis.reliability_results) > 0
+            has_reliability=len(analysis.reliability_results) > 0,
+            has_scientific_explanation=analysis.scientific_explanation is not None
         ))
 
     return HistoryResponse(

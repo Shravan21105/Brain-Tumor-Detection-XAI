@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { healthService } from '../services/healthService';
-import { Sun, Moon, Monitor, Activity, Database, Server, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { 
+  Sun, Moon, Monitor, Database, Server, 
+  CheckCircle2, XCircle, RefreshCw, Sliders, Cpu 
+} from 'lucide-react';
 
 const SettingsPage: React.FC = () => {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, actualTheme } = useTheme();
   const [backendHealth, setBackendHealth] = useState<any>(null);
   const [modelHealth, setModelHealth] = useState<any>(null);
   const [dbHealth, setDbHealth] = useState<any>(null);
@@ -30,145 +33,215 @@ const SettingsPage: React.FC = () => {
     }
   };
 
+  const themeOptions = [
+    {
+      id: 'light',
+      label: 'Light Mode',
+      desc: 'Clean medical contrast with crisp slate typography on light backgrounds',
+      icon: Sun,
+    },
+    {
+      id: 'dark',
+      label: 'Dark Mode',
+      desc: 'Deep navy-slate surfaces optimized for radiology viewing & reduced eye strain',
+      icon: Moon,
+    },
+    {
+      id: 'system',
+      label: 'System Preference',
+      desc: 'Automatically synchronizes with your operating system display scheme',
+      icon: Monitor,
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Settings</h1>
-          <p className="text-lg text-gray-600 dark:text-gray-300">
-            Manage appearance and inspect system health.
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {/* Header */}
+      <div className="space-y-2">
+        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/80 text-blue-700 dark:text-blue-300 text-xs font-semibold">
+          <Sliders className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+          <span>Application Configuration</span>
+        </div>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          System Settings & Diagnostics
+        </h1>
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+          Configure interface appearance, verify neural model availability, and inspect persistent database telemetry.
+        </p>
+      </div>
+
+      {/* Theme Selection Section */}
+      <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Appearance & Theme Engine</h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Global color-scheme token synchronization. Active mode: <strong className="capitalize text-blue-600 dark:text-blue-400">{actualTheme}</strong>
           </p>
         </div>
 
-        {/* Appearance */}
-        <div className="card mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Appearance</h2>
-          <div className="space-y-4">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Theme</label>
-            <div className="flex items-center space-x-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {themeOptions.map((opt) => {
+            const isSelected = theme === opt.id;
+            const Icon = opt.icon;
+            return (
               <button
-                onClick={() => setTheme('light')}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg border transition-all ${
-                  theme === 'light'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
-                    : 'border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'
+                key={opt.id}
+                type="button"
+                onClick={() => setTheme(opt.id as any)}
+                className={`p-5 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between space-y-4 ${
+                  isSelected
+                    ? 'border-blue-600 bg-blue-50/50 dark:bg-blue-950/40 shadow-sm ring-2 ring-blue-500/20'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
-                <Sun className="w-5 h-5" />
-                <span>Light</span>
-              </button>
-              <button
-                onClick={() => setTheme('dark')}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg border transition-all ${
-                  theme === 'dark'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
-                    : 'border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'
-                }`}
-              >
-                <Moon className="w-5 h-5" />
-                <span>Dark</span>
-              </button>
-              <button
-                onClick={() => setTheme('system')}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg border transition-all ${
-                  theme === 'system'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
-                    : 'border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'
-                }`}
-              >
-                <Monitor className="w-5 h-5" />
-                <span>System</span>
-              </button>
-            </div>
-          </div>
-        </div>
+                <div className="flex items-center justify-between w-full">
+                  <div className={`p-2.5 rounded-xl ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  {isSelected && (
+                    <span className="w-2 h-2 rounded-full bg-blue-600 ring-4 ring-blue-500/20" />
+                  )}
+                </div>
 
-        {/* System Status */}
-        <div className="card mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">System Status</h2>
-            <button onClick={checkHealth} disabled={loading} className="btn-secondary text-sm py-2">
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Refresh'}
-            </button>
-          </div>
-
-          <div className="space-y-4">
-            {/* Backend Status */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <Server className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-                <div>
-                  <h3 className="font-medium text-gray-900 dark:text-white">Backend API</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {backendHealth ? `${backendHealth.app_name} v${backendHealth.version}` : 'Checking...'}
+                <div className="space-y-1">
+                  <h3 className={`text-sm font-bold ${isSelected ? 'text-blue-900 dark:text-blue-100' : 'text-slate-900 dark:text-white'}`}>
+                    {opt.label}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {opt.desc}
                   </p>
                 </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Real Infrastructure Health Checks */}
+      <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Active Service Telemetry</h2>
+            <p className="text-xs text-slate-500 mt-1">Real-time status check for local APIs, weights, and database</p>
+          </div>
+
+          <button
+            onClick={checkHealth}
+            disabled={loading}
+            className="btn-secondary text-xs py-2 px-3 inline-flex items-center space-x-1.5"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Check Telemetry</span>
+          </button>
+        </div>
+
+        <div className="space-y-3.5">
+          {/* Backend API */}
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+            <div className="flex items-center space-x-3.5">
+              <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
+                <Server className="w-5 h-5" />
               </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">FastAPI Backend Service</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {backendHealth ? `${backendHealth.app_name} • v${backendHealth.version}` : 'Connecting to 127.0.0.1:8000...'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2">
               {backendHealth ? (
-                <CheckCircle className="w-6 h-6 text-green-500" />
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Operational
+                </span>
               ) : (
-                <XCircle className="w-6 h-6 text-red-500" />
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                  <XCircle className="w-3.5 h-3.5 mr-1 text-rose-600" /> Offline
+                </span>
               )}
             </div>
+          </div>
 
-            {/* Model Status */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <Activity className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-                <div>
-                  <h3 className="font-medium text-gray-900 dark:text-white">VGG16 Model</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {modelHealth?.is_ready ? 'Ready for inference' : 'Not ready'}
-                  </p>
-                </div>
+          {/* Model Weights */}
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+            <div className="flex items-center space-x-3.5">
+              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                <Cpu className="w-5 h-5" />
               </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">VGG16 Neural Checkpoint</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {modelHealth?.is_ready ? `Checkpoint: ${modelHealth.model_name} • Layer: block5_conv3` : 'Model checkpoint loading or uninitialized'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2">
               {modelHealth?.is_ready ? (
-                <CheckCircle className="w-6 h-6 text-green-500" />
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Ready
+                </span>
               ) : (
-                <XCircle className="w-6 h-6 text-red-500" />
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                  <XCircle className="w-3.5 h-3.5 mr-1 text-rose-600" /> Not Loaded
+                </span>
               )}
             </div>
+          </div>
 
-            {/* Database Status */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <Database className="w-6 h-6 text-gray-600 dark:text-gray-400" />
-                <div>
-                  <h3 className="font-medium text-gray-900 dark:text-white">PostgreSQL Database</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {dbHealth?.connected ? 'Connected' : 'Disconnected'}
-                  </p>
-                </div>
+          {/* Database */}
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+            <div className="flex items-center space-x-3.5">
+              <div className="p-2.5 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400">
+                <Database className="w-5 h-5" />
               </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">PostgreSQL Persistence</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {dbHealth?.connected ? 'Database neuroxai connected on localhost:5432' : 'Database connection unavailable'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2">
               {dbHealth?.connected ? (
-                <CheckCircle className="w-6 h-6 text-green-500" />
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Connected
+                </span>
               ) : (
-                <XCircle className="w-6 h-6 text-red-500" />
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                  <XCircle className="w-3.5 h-3.5 mr-1 text-rose-600" /> Disconnected
+                </span>
               )}
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Project Info */}
-        <div className="card">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Project Information</h2>
-          <div className="space-y-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-gray-400">Application</span>
-              <span className="font-medium text-gray-900 dark:text-white">NeuroXAI</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-gray-400">Model</span>
-              <span className="font-medium text-gray-900 dark:text-white">VGG16 (TensorFlow/Keras)</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-gray-400">Supported Classes</span>
-              <span className="font-medium text-gray-900 dark:text-white">4 (Glioma, Meningioma, Pituitary, No Tumor)</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-gray-400">XAI Methods</span>
-              <span className="font-medium text-gray-900 dark:text-white">Grad-CAM, Grad-CAM++, SHAP, LIME</span>
-            </div>
+      {/* System Specifications Card */}
+      <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Platform Specifications</h2>
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+          <div className="py-2.5 flex justify-between">
+            <span className="text-slate-500">Framework Stack</span>
+            <span className="font-semibold text-slate-900 dark:text-white">React 19 + TypeScript + Vite + Tailwind v4</span>
+          </div>
+          <div className="py-2.5 flex justify-between">
+            <span className="text-slate-500">Machine Learning Backend</span>
+            <span className="font-semibold text-slate-900 dark:text-white">TensorFlow 2.16 + Keras 3 (VGG16)</span>
+          </div>
+          <div className="py-2.5 flex justify-between">
+            <span className="text-slate-500">Supported Target Classes</span>
+            <span className="font-semibold text-slate-900 dark:text-white">Glioma, Meningioma, Pituitary Tumor, No Tumor</span>
+          </div>
+          <div className="py-2.5 flex justify-between">
+            <span className="text-slate-500">Implemented Attribution Methods</span>
+            <span className="font-semibold text-slate-900 dark:text-white">Grad-CAM, Grad-CAM++</span>
+          </div>
+          <div className="py-2.5 flex justify-between">
+            <span className="text-slate-500">Reliability Evaluation Engine</span>
+            <span className="font-semibold text-slate-900 dark:text-white">Faithfulness AUC, Noise Stability, Consistency, 5 Shortcut Audits</span>
           </div>
         </div>
       </div>

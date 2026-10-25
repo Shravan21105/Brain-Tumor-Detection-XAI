@@ -5,46 +5,71 @@ interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   actualTheme: 'light' | 'dark';
+  isDark: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const resolveEffectiveTheme = (preference: Theme): 'light' | 'dark' => {
+  if (preference === 'system') {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    return 'light';
+  }
+  return preference;
+};
+
+const applyThemeToDOM = (resolved: 'light' | 'dark') => {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+
+  if (resolved === 'dark') {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
+
+  root.setAttribute('data-theme', resolved);
+  root.style.colorScheme = resolved;
+};
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<Theme>(() => {
-    const stored = localStorage.getItem('neuroxai-theme');
-    return (stored as Theme) || 'system';
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('neuroxai-theme');
+      if (stored === 'light' || stored === 'dark' || stored === 'system') {
+        return stored;
+      }
+    }
+    return 'system';
   });
 
-  const [actualTheme, setActualTheme] = useState<'light' | 'dark'>('light');
+  const [actualTheme, setActualTheme] = useState<'light' | 'dark'>(() => {
+    return resolveEffectiveTheme(theme);
+  });
 
   useEffect(() => {
-    localStorage.setItem('neuroxai-theme', theme);
+    try {
+      localStorage.setItem('neuroxai-theme', theme);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
 
-    const getActualTheme = (): 'light' | 'dark' => {
-      if (theme === 'system') {
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      return theme;
-    };
+    const effective = resolveEffectiveTheme(theme);
+    setActualTheme(effective);
+    applyThemeToDOM(effective);
 
-    const updateTheme = () => {
-      const newTheme = getActualTheme();
-      setActualTheme(newTheme);
-
-      if (newTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    };
-
-    updateTheme();
-
-    if (theme === 'system') {
+    if (theme === 'system' && typeof window !== 'undefined' && window.matchMedia) {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const handler = () => updateTheme();
-      mediaQuery.addEventListener('change', handler);
-      return () => mediaQuery.removeEventListener('change', handler);
+      const listener = (e: MediaQueryListEvent) => {
+        const nextEffective = e.matches ? 'dark' : 'light';
+        setActualTheme(nextEffective);
+        applyThemeToDOM(nextEffective);
+      };
+
+      mediaQuery.addEventListener('change', listener);
+      return () => mediaQuery.removeEventListener('change', listener);
     }
   }, [theme]);
 
@@ -53,7 +78,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, actualTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, actualTheme, isDark: actualTheme === 'dark' }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -17,8 +17,7 @@ class Settings(BaseSettings):
     MODEL_PATH: str = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../Models/BrainTumor_VGG16.keras"))
     MODEL_INPUT_SIZE: int = 224
     MODEL_INPUT_CHANNELS: int = 3
-    CLASS_NAMES: List[str] = ["glioma", "meningioma", "notumor", "pituitary"]
-
+    CLASS_NAMES: List[str] = ["pituitary", "glioma", "meningioma", "notumor"]
     # Database
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/neuroxai"
     DATABASE_ECHO: bool = False
@@ -32,5 +31,16 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = True
+
+    def model_post_init(self, __context):
+        backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+        if not os.path.isabs(self.UPLOAD_FOLDER):
+            self.UPLOAD_FOLDER = os.path.abspath(os.path.join(backend_dir, self.UPLOAD_FOLDER))
+        if not os.path.isabs(self.ANALYSIS_FOLDER):
+            self.ANALYSIS_FOLDER = os.path.abspath(os.path.join(backend_dir, self.ANALYSIS_FOLDER))
+        if not os.path.isabs(self.REPORTS_FOLDER):
+            self.REPORTS_FOLDER = os.path.abspath(os.path.join(backend_dir, self.REPORTS_FOLDER))
+        if not os.path.isabs(self.MODEL_PATH):
+            self.MODEL_PATH = os.path.abspath(os.path.join(backend_dir, self.MODEL_PATH))
 
 settings = Settings()

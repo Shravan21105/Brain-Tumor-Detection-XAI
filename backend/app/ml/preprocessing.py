@@ -14,10 +14,60 @@ class ImagePreprocessor:
         self.input_size = (settings.MODEL_INPUT_SIZE, settings.MODEL_INPUT_SIZE)
         self.channels = settings.MODEL_INPUT_CHANNELS
 
+    def preprocess_array_for_prediction(self, images: np.ndarray) -> np.ndarray:
+        """
+        Preprocess image numpy array or batch of arrays for VGG16 model inference.
+        Accepts:
+            - Single image (H, W, 3) or (H, W)
+            - Batch of images (N, H, W, 3)
+        Ensures:
+            - 4D batch float32 array: (N, 224, 224, 3)
+            - Resized to (224, 224) if dimensions differ
+            - Pixel values in float32
+            - VGG16 ImageNet preprocessing applied (RGB to BGR, zero-center with ImageNet mean)
+        """
+        from tensorflow.keras.applications.vgg16 import preprocess_input
+
+        imgs = np.asarray(images, dtype=np.float32)
+
+        # Handle 2D grayscale (H, W) -> (H, W, 3)
+        if imgs.ndim == 2:
+            imgs = np.stack([imgs] * 3, axis=-1)
+
+        # Handle single 3D image (H, W, 3) -> (1, H, W, 3)
+        if imgs.ndim == 3:
+            imgs = np.expand_dims(imgs, axis=0)
+
+        # Validate channel count
+        if imgs.shape[-1] != self.channels:
+            if imgs.shape[-1] == 1:
+                imgs = np.repeat(imgs, 3, axis=-1)
+            elif imgs.shape[-1] == 4:
+                imgs = imgs[:, :, :, :3]
+            else:
+                raise ValueError(f"Expected 3 channels, got {imgs.shape[-1]}")
+
+        # If pixel values are in [0, 1], scale to [0, 255]
+        if np.max(imgs) <= 1.0 and np.min(imgs) >= 0.0 and np.max(imgs) > 0.0:
+            imgs = imgs * 255.0
+
+        # Resize if spatial dimensions differ from model input size
+        target_h, target_w = self.input_size
+        batch_size, h, w, c = imgs.shape
+        if (h, w) != (target_h, target_w):
+            resized_batch = np.zeros((batch_size, target_h, target_w, c), dtype=np.float32)
+            for i in range(batch_size):
+                resized_batch[i] = cv2.resize(imgs[i], (target_w, target_h), interpolation=cv2.INTER_LANCZOS4)
+            imgs = resized_batch
+
+        # Apply standard VGG16 ImageNet preprocessing (in-place safe copy)
+        processed_batch = preprocess_input(imgs.copy())
+        return processed_batch
+
     def preprocess_for_prediction(self, image_path: str) -> Optional[np.ndarray]:
         """
-        Preprocess image for VGG16 prediction.
-        Returns preprocessed array ready for model inference.
+        Preprocess image from file path for VGG16 prediction.
+        Returns preprocessed array ready for model inference with shape (1, 224, 224, 3).
         """
         try:
             # Load image
@@ -30,17 +80,14 @@ class ImagePreprocessor:
             # Resize to model input size
             img = img.resize(self.input_size, Image.Resampling.LANCZOS)
 
-            # Convert to numpy array
-            img_array = np.array(img)
+            # Convert to numpy array (float32)
+            img_array = np.array(img, dtype=np.float32)
 
-            # Normalize pixel values to [0, 1]
-            img_array = img_array.astype(np.float32) / 255.0
+            # Process using verified unified array preprocessor
+            batch = self.preprocess_array_for_prediction(img_array)
 
-            # Add batch dimension
-            img_array = np.expand_dims(img_array, axis=0)
-
-            logger.info(f"Image preprocessed successfully. Shape: {img_array.shape}")
-            return img_array
+            logger.info(f"Image preprocessed successfully. Shape: {batch.shape}")
+            return batch
 
         except Exception as e:
             logger.error(f"Error preprocessing image: {str(e)}")
